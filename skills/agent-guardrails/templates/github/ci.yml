@@ -1,0 +1,38 @@
+# CI: runs the same checks as the pre-commit hook, on a clean machine, for every pull request.
+# Make "check" (the job name below) a required status check on main, so a red run blocks the merge.
+name: CI
+
+on:
+  push:
+    branches: [main]          # main is re-checked after every merge
+  pull_request:               # every pull request is checked before it can be merged
+
+permissions:
+  contents: read              # the job can only read the code: code from a pull request can't push, delete or change the repo
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true    # a new push cancels the old run, so nobody waits on an outdated result
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10       # a stuck run is stopped instead of running for hours
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm: installs the version in "packageManager" in package.json.
+      # npm: delete this step. Yarn 2+: replace it with `- run: corepack enable`.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc   # the same Node as every laptop
+          cache: pnpm                 # npm: cache: npm. Yarn: cache: yarn
+
+      # Install exactly what the lockfile says; fail if package.json and the lockfile disagree.
+      # npm: npm ci. Yarn 2+: yarn install --immutable. Yarn 1: yarn install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm secrets             # keys and passwords, in case someone skipped the hook
+      - run: pnpm check               # lint, then typecheck, then tests: any failure turns the run red

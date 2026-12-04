@@ -1,0 +1,36 @@
+# CI for an Expo app: the same checks as the pre-commit hook, plus expo-doctor.
+# Builds and store submissions are NOT run here: they reach real users and need a person's yes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm: keep this step. npm: delete it. Yarn 2+: replace it with `- run: corepack enable`.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm               # npm: cache: npm. Yarn: cache: yarn
+
+      - run: pnpm install --frozen-lockfile   # npm ci / yarn install --immutable
+
+      - run: pnpm secrets
+      - run: pnpm dlx expo-doctor             # npx expo-doctor with npm. Packages that don't match the Expo SDK, config problems
+      - run: pnpm check                       # expo lint, tsc --noEmit, jest
