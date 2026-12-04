@@ -17,8 +17,13 @@ Three layers, each catching what the one before missed:
 }
 ```
 
-`prepare` runs after every install, so the hook is installed on every clone without anyone remembering. Husky or
-Lefthook do the same job; keep whichever the repo already has.
+`prepare` runs after every install, so the hook is installed on every clone without anyone remembering (Yarn 2+
+doesn't run `prepare` on install: use `postinstall` there). Husky, Lefthook or the pre-commit framework do the same
+job; keep whichever the repo already has.
+
+If the test suite takes more than about a minute, people start skipping the hook. Then run the fast checks in the
+hook (secret scan, lint, typecheck) and leave the tests to a `pre-push` hook and CI. The team decides; the agent
+doesn't shorten the hook on its own.
 
 Secret scan first: it is fast, and a leaked key is the one mistake that can't be undone by a later commit.
 
@@ -40,6 +45,10 @@ What the template does, and why:
 
 For other package managers change two lines: the setup step and the install command (comments in the template).
 Expo apps use `templates/expo/ci.yml`, which adds `expo-doctor`.
+
+Stricter, for teams that want it: pin each action to a full commit SHA instead of a tag (`actions/checkout@<sha>`),
+because a tag can be moved to different code; let Dependabot or Renovate propose the updates. And never use
+`pull_request_target` with a checkout of the pull request's code: it runs untrusted code with write access.
 
 Keep CI offline-safe: tests must not call real servers, so CI never depends on the internet being up.
 
@@ -65,6 +74,24 @@ gh api repos/<owner>/<repo>/rulesets -X POST --input templates/github/ruleset.js
 **Prove it works:** on a branch, break a rule in the code (for example loosen a security check) so a test fails. The
 hook stops the commit. Commit with `--no-verify` (a person, on purpose, for the demo), push, open a PR: CI goes red
 and the merge button is blocked. Close the PR and delete the branch afterwards.
+
+## CODEOWNERS: locking the protected paths
+
+`templates/github/CODEOWNERS` goes in `.github/`. With **Require review from Code Owners** ticked in the ruleset
+(set `"require_code_owner_review": true` in `ruleset.json`), a change to CI, the lint or TypeScript config,
+`AGENTS.md` or any path you list can't merge until a named person approves it. That makes the `protected` list
+enforced by GitHub rather than by the agent's good behaviour.
+
+Also worth switching on in the repository's security settings: **secret scanning** and **push protection**, which
+refuse a push that contains a recognised key.
+
+## Not on GitHub?
+
+The three layers are the same everywhere; only the file names change. On GitLab: a `check` job in
+`.gitlab-ci.yml` running the same install, `secrets` and `check` commands on merge requests; Settings → Repository
+→ Protected branches (no direct pushes to the default branch); Settings → Merge requests → "Pipelines must
+succeed"; and a `CODEOWNERS` file with "Code owner approval". Merge request templates live in
+`.gitlab/merge_request_templates/`.
 
 ## The pull request template
 

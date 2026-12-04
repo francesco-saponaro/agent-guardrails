@@ -21,6 +21,13 @@ lockfile):
 }
 ```
 
+Yarn 2+ doesn't run `prepare` on install: name the script `postinstall` instead. For a slow test suite, a team may
+choose a faster hook and leave the tests to `pre-push` and CI:
+
+```json
+{ "simple-git-hooks": { "pre-commit": "pnpm secrets && pnpm lint && pnpm typecheck", "pre-push": "pnpm test" } }
+```
+
 Then run the install once (`prepare` installs the hook). After changing the hook command later, run
 `npx simple-git-hooks` again so git picks it up.
 
