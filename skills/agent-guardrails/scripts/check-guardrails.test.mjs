@@ -88,16 +88,55 @@ test("Expo: warns when an EXPO_PUBLIC_ variable looks like a secret", () => {
     ".env.example": "EXPO_PUBLIC_API_URL=\nEXPO_PUBLIC_STRIPE_SECRET_KEY=\n",
   });
   const r = byId(checkRepo(root));
-  assert.equal(r["expo-public-secrets"].status, "warning");
-  assert.match(r["expo-public-secrets"].detail, /EXPO_PUBLIC_STRIPE_SECRET_KEY/);
+  assert.equal(r["public-secrets"].status, "warning");
+  assert.match(r["public-secrets"].detail, /EXPO_PUBLIC_STRIPE_SECRET_KEY/);
 });
 
 test("Expo checks are skipped for a repo that isn't an Expo app", () => {
   const r = byId(checkRepo(goodPnpmRepo()));
-  assert.equal(r["expo-public-secrets"], undefined);
+  assert.equal(r["expo-doctor"], undefined);
 });
 
 test("plain English in comments is not mistaken for `any`", () => {
   const root = repo({ "src/c.ts": "// it goes through the same checks as any other upload\n// Note: any value is fine here\nexport const c = 1;\n" });
   assert.equal(byId(checkRepo(root)).shortcuts.status, "ok");
+});
+
+test("a .only or .skip left in a test file is flagged", () => {
+  const root = repo({ "src/a.test.ts": 'it.only("x", () => {});\ndescribe.skip("y", () => {});\n', "src/b.ts": "export const skip = 1;\n" });
+  const r = byId(checkRepo(root));
+  assert.equal(r["focused-tests"].status, "warning");
+  assert.match(r["focused-tests"].detail, /2 /);
+});
+
+test("rules files of other agents count: Copilot, Cursor, Gemini", () => {
+  assert.equal(byId(checkRepo(repo({ ".github/copilot-instructions.md": "rules" })))["agents-md"].status, "ok");
+  assert.equal(byId(checkRepo(repo({ ".cursor/rules/main.mdc": "rules" })))["agents-md"].status, "ok");
+  assert.equal(byId(checkRepo(repo({ "GEMINI.md": "rules" })))["agents-md"].status, "ok");
+});
+
+test("read-only CI permissions are recognised in every spelling", () => {
+  for (const block of ["permissions: read-all", "permissions: { contents: read }", "permissions:\n  # why\n  contents: read"]) {
+    const root = repo({ ".github/workflows/ci.yml": `on: pull_request\n${block}\njobs: {}\n` });
+    assert.equal(byId(checkRepo(root))["ci-permissions"].status, "ok", block);
+  }
+  const bad = repo({ ".github/workflows/ci.yml": "on: pull_request\npermissions: write-all\njobs: {}\n" });
+  assert.equal(byId(checkRepo(bad))["ci-permissions"].status, "missing");
+});
+
+test("the pre-commit framework and a hook that skips nothing are recognised", () => {
+  assert.equal(byId(checkRepo(repo({ ".pre-commit-config.yaml": "repos: []" })))["pre-commit"].status, "ok");
+});
+
+test("a JavaScript-only repo is not told off for having no tsconfig", () => {
+  const r = byId(checkRepo(repo({ "package.json": { scripts: { test: "node --test" } }, "src/a.js": "export const a = 1;\n" })));
+  assert.equal(r["ts-strict"].status, "warning");
+  assert.match(r["ts-strict"].detail, /JavaScript/);
+});
+
+test("a hand-rolled secret in a public Vite or Next variable is flagged like Expo's", () => {
+  const root = repo({ "package.json": { dependencies: { vite: "^8.0.0" } }, ".env.example": "VITE_API_URL=\nVITE_PRIVATE_TOKEN=\nNEXT_PUBLIC_OK=\n" });
+  const r = byId(checkRepo(root));
+  assert.equal(r["public-secrets"].status, "warning");
+  assert.match(r["public-secrets"].detail, /VITE_PRIVATE_TOKEN/);
 });

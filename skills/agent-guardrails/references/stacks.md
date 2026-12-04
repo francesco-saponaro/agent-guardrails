@@ -5,6 +5,9 @@
 Use the one the lockfile says. Never run a second package manager in the same repo: two lockfiles disagree, and
 CI installs something different from your laptop.
 
+Bun follows the same pattern: `bun install --frozen-lockfile`, `bun add <pkg>`, `bun run <script>`, `bunx <pkg>`,
+and a `minimumReleaseAge` setting in `bunfig.toml`.
+
 | Task | pnpm | npm | Yarn 2+ (Berry) | Yarn 1 (Classic) |
 | --- | --- | --- | --- | --- |
 | Install exactly the lockfile (CI) | `pnpm install --frozen-lockfile` | `npm ci` | `yarn install --immutable` | `yarn install --frozen-lockfile` |
@@ -27,8 +30,13 @@ Pin the versions so every machine matches:
 - **Scripts to have:** `lint`, `typecheck` (`tsc --noEmit`, or `-r typecheck` in a monorepo), `test`, `secrets`, and
   `check` that runs lint, typecheck and test in that order. Agents and hooks call `check`; nobody needs to remember
   the list.
-- **Module system:** ESM (`"type": "module"`) with `"module": "NodeNext"`. Relative imports keep the `.js` extension
-  in TypeScript source.
+- **Module system:** keep what the repo has. For new Node code prefer ESM (`"type": "module"`,
+  `"module": "NodeNext"`; relative imports keep the `.js` extension). Apps built by a bundler (Vite, Next, Metro)
+  use `"moduleResolution": "bundler"`. The strict template sets no module options for this reason: `extends` it.
+- **JavaScript-only repos:** every rule still applies except the TypeScript flags. Get most of the benefit with
+  `"checkJs": true` and JSDoc types, and propose TypeScript as its own change.
+- **Monorepos:** one lockfile, one hook and one CI workflow at the root; each package has its own `typecheck` and
+  `test`; the root `check` runs them all.
 - **Web apps (Vite):** reach the API through Vite's dev proxy on the same address, so the API never needs CORS
   opened. Only variables prefixed `VITE_` reach the browser, and anything there is public.
 
@@ -40,7 +48,7 @@ Expo apps differ in ways that matter to an agent:
 | --- | --- |
 | Adding packages | Propose `npx expo install <pkg>` (it picks the version that matches the Expo SDK). Still ask first. |
 | Health check | `npx expo-doctor` finds version mismatches and config problems. Run it in CI. |
-| TypeScript | `tsconfig.json` extends `expo/tsconfig.base`; add the strict flags on top (`templates/expo/tsconfig.json`). Typecheck with `tsc --noEmit`. |
+| TypeScript | `tsconfig.json` extends `expo/tsconfig.base`; add the strict flags on top (`templates/expo/tsconfig.json`). Typecheck with `tsc --noEmit`. `exactOptionalPropertyTypes` is left out of the Expo template: many React Native libraries' types don't pass it yet. |
 | Lint | `npx expo lint` sets up ESLint with `eslint-config-expo` (flat config from SDK 53). Turn on the strict rules by name (`templates/expo/eslint.config.js`): Expo's config already registers the TypeScript plugin, so adding typescript-eslint's preset too would clash. |
 | Tests | Jest with the `jest-expo` preset and `@testing-library/react-native`. Vitest is not the default here: Metro and native modules expect Jest. |
 | Public values | `EXPO_PUBLIC_*` variables are inlined into the JavaScript bundle. Anyone can read them from the app. Never a secret. Secrets live on your server; the app asks the server. |

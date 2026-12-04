@@ -1,7 +1,7 @@
 # agent-guardrails
 
 Rules, templates and a checker that keep coding agents (Claude Code, Codex, Cursor, Copilot) honest in TypeScript
-and JavaScript repos: Node, React, and React Native/Expo, with pnpm, npm or yarn.
+and JavaScript repos: Node, React, and React Native/Expo, with pnpm, npm, yarn or bun.
 
 A coding agent can make a change look finished without it being right: a loosened test, an `any`, a quiet
 `--no-verify`, a package nobody asked for, a commit straight to `main`. These guardrails make that hard to do and
@@ -17,7 +17,9 @@ easy to spot.
 - **Three layers of checks:** a pre-commit hook, CI on every pull request, and a GitHub ruleset that blocks merging
   when CI is red.
 - **Security defaults:** zod for all outside input, no secrets in files, no shell strings, protected paths, and
-  asking before anything that reaches real users (deploys, `eas update`, store builds).
+  text the agent reads (web pages, issues, tool output) treated as information, never as instructions.
+- **A yes first** for anything destructive (`rm -rf`, `git reset --hard`, force pushes) or that reaches real users
+  (deploys, `eas update`, store builds).
 - **An honest "done":** the real output of the checks, every file changed and why, and what wasn't done.
 
 Each team sets its own choices in one block at the top of its `AGENTS.md`: whether the agent may create branches,
@@ -34,10 +36,12 @@ skills/agent-guardrails/
 │   ├── ci-and-github.md          the hook, CI, and protecting main
 │   ├── security.md               input checking, secrets, APIs, databases, mobile
 │   ├── testing.md                tests first, repeatable tests, what to use per stack
+│   ├── adopting.md               bringing guardrails to an existing codebase, one step per PR
 │   └── suggested-packages.md     sound defaults (pnpm, Hono, zod, Vitest, Drizzle, Expo…) and why
 ├── templates/
 │   ├── AGENTS.md                 drop-in rules with the settings block
-│   ├── github/                   ci.yml, pull_request_template.md, ruleset.json
+│   ├── github/                   ci.yml, pull_request_template.md, ruleset.json, CODEOWNERS
+│   ├── claude/                   settings.json: denials Claude Code itself enforces
 │   ├── expo/                     ci.yml, eslint.config.js, tsconfig.json for Expo apps
 │   ├── eslint.config.js, tsconfig.strict.json, secretlintrc.json, hooks.md
 └── scripts/
@@ -46,18 +50,37 @@ skills/agent-guardrails/
 
 ## Use it
 
-**Claude Code:** copy `skills/agent-guardrails` into `~/.claude/skills/` (every project) or into a repo's
-`.claude/skills/` (that repo only). The agent loads it whenever it writes, tests or commits code, and when you ask it
-to set up guardrails.
+The skill follows the open Agent Skills format (a folder with a `SKILL.md`), so it isn't tied to one tool.
 
-**Codex, Cursor, Copilot and others:** they read `AGENTS.md`. Copy `templates/AGENTS.md` to the repo root and fill in
-the settings block.
+**Install with the skills CLI** (it detects which agents you use):
 
-**Check any repo:**
+```
+npx skills add francesco-saponaro/agent-guardrails
+```
+
+**Or copy the folder** `skills/agent-guardrails` to where your agent looks for skills:
+
+| Agent | This repo only | Every repo on your machine |
+| --- | --- | --- |
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| Codex | `.agents/skills/` | `~/.codex/skills/` |
+| GitHub Copilot | `.github/skills/` | |
+| Cursor and others | `.agents/skills/` | see the tool's docs |
+
+Skill folders differ between tools and versions; if yours isn't listed, check its docs.
+
+**No skill support? Use `AGENTS.md`.** Copy `templates/AGENTS.md` to the repo root and fill in the settings block.
+It carries the same rules in one file, and most coding agents read it.
+
+**Check any repo** (reads files only; needs Node 18+, installs nothing):
 
 ```
 node skills/agent-guardrails/scripts/check-guardrails.mjs path/to/repo
+node skills/agent-guardrails/scripts/check-guardrails.mjs path/to/repo --json
 ```
+
+**Adding it to an existing codebase:** don't switch everything on at once. `references/adopting.md` gives the order,
+one small pull request per step.
 
 On [Crypto Atlas](https://github.com/francesco-saponaro/crypto-atlas), where these rules were first used:
 
@@ -78,12 +101,24 @@ On [Crypto Atlas](https://github.com/francesco-saponaro/crypto-atlas), where the
 ✓ Strict TypeScript: strict + noUncheckedIndexedAccess
 ✓ Lint bans `any`: eslint.config.js
 ✓ No checks switched off in code: no any / ts-ignore / eslint-disable
+✓ No tests skipped or run alone: no .only / .skip
 
-16 in place, 0 missing, 0 to look at
+17 in place, 0 missing, 0 to look at
 ```
 
 A repo with nothing in place gets a ✗ for each missing guardrail and the fix for it, and the command exits with
 code 1, so it can run in CI too.
+
+## What it can't do
+
+- Rules in a skill or `AGENTS.md` are instructions, and an agent can still ignore them. The parts that hold
+  regardless are outside the agent: the pre-commit hook, CI, and the protected branch. Set those up first.
+- The checker reads files. It can't see whether your default branch is protected, and it can't judge whether your
+  tests are any good.
+- The templates are for GitHub. The same three layers exist on GitLab and others (`references/ci-and-github.md`),
+  but there are no ready-made files for them here.
+- It covers TypeScript and JavaScript. The rules about git, tests, secrets and honesty carry over to any language;
+  the configs don't.
 
 ## Where it comes from
 

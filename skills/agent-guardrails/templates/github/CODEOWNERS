@@ -1,0 +1,13 @@
+# Copy to .github/CODEOWNERS and replace @your-team with real GitHub users or teams.
+# With "Require review from Code Owners" ticked in the ruleset, a change to these paths can't merge until
+# one of these people approves it. This turns the `protected` list in AGENTS.md from a promise into a lock.
+
+/.github/            @your-team
+/AGENTS.md           @your-team
+/eslint.config.*     @your-team
+/tsconfig*.json      @your-team
+/package.json        @your-team
+
+# Add the repo's own protected paths:
+# /migrations/       @your-team
+# /infra/            @your-team

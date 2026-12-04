@@ -2,10 +2,12 @@
 // Looks at a repo and lists which guardrails are in place and which are missing, with how to fix each one.
 // No dependencies: plain Node 18+.
 //
-//   node check-guardrails.mjs [path-to-repo]
+//   node check-guardrails.mjs [path-to-repo] [--json]
 //
-// Exit code 0 when nothing is missing (warnings allowed), 1 when something is missing.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+// Exit code 0 when nothing is missing (warnings allowed), 1 when something is missing, 2 for a bad path.
+// It reads files only: it never runs the repo's code, installs anything or changes a file.
+// What it can't see from files: whether the default branch is protected on GitHub. Check that by hand.
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -40,6 +42,21 @@ function listFiles(root, dir = "", out = []) {
   return out;
 }
 
+// True when a workflow's top-level permissions only read: "read-all", or a block where nothing says "write"
+function readOnlyPermissions(workflow) {
+  const lines = workflow.split(/\r?\n/);
+  const at = lines.findIndex((l) => /^permissions:/.test(l));
+  if (at === -1) return false;
+  const inline = lines[at].replace(/^permissions:\s*/, "").replace(/#.*$/, "").trim();
+  if (inline) return inline === "read-all" || (/read/.test(inline) && !/write/.test(inline));
+  const block = [];
+  for (const l of lines.slice(at + 1)) {
+    if (/^\S/.test(l)) break;
+    if (l.trim() && !l.trim().startsWith("#")) block.push(l);
+  }
+  return block.length > 0 && block.every((l) => !/write/.test(l));
+}
+
 const ok = (id, title, detail) => ({ id, title, status: "ok", detail });
 const missing = (id, title, detail, fix) => ({ id, title, status: "missing", detail, fix });
 const warning = (id, title, detail, fix) => ({ id, title, status: "warning", detail, fix });
@@ -55,11 +72,13 @@ export function checkRepo(root) {
   const ciText = workflows.join("\n");
 
   // 1. Rules for agents
-  const agentsFile = ["AGENTS.md", "CLAUDE.md"].find((f) => read(root, f) !== undefined);
+  const agentsFile =
+    ["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursorrules", ".windsurfrules"].find((f) => read(root, f) !== undefined) ??
+    files.find((f) => /^\.cursor[\\/]rules[\\/]/.test(f));
   results.push(
     agentsFile
       ? ok("agents-md", "Rules for coding agents", agentsFile)
-      : missing("agents-md", "Rules for coding agents", "no AGENTS.md", "Copy templates/AGENTS.md to the repo root and fill in the settings block."),
+      : missing("agents-md", "Rules for coding agents", "no AGENTS.md or other agent rules file", "Copy templates/AGENTS.md to the repo root and fill in the settings block."),
   );
 
   // 2. Exactly one lockfile
@@ -111,9 +130,11 @@ export function checkRepo(root) {
     ? `simple-git-hooks: ${pkg["simple-git-hooks"]["pre-commit"]}`
     : read(root, ".husky/pre-commit") !== undefined
       ? "husky"
-      : read(root, "lefthook.yml") !== undefined
+      : read(root, "lefthook.yml") !== undefined || read(root, "lefthook.yaml") !== undefined
         ? "lefthook"
-        : undefined;
+        : read(root, ".pre-commit-config.yaml") !== undefined
+          ? "pre-commit"
+          : undefined;
   results.push(
     hook
       ? ok("pre-commit", "Pre-commit hook", hook)
@@ -149,9 +170,9 @@ export function checkRepo(root) {
       : missing("ci-frozen-install", "CI installs exactly the lockfile", "no frozen install in CI", "Use pnpm install --frozen-lockfile, npm ci, or yarn install --immutable."),
   );
   results.push(
-    /permissions:\s*\n\s*contents:\s*read/.test(ciText)
+    workflows.length > 0 && workflows.every(readOnlyPermissions)
       ? ok("ci-permissions", "CI can only read the repo", "contents: read")
-      : missing("ci-permissions", "CI can only read the repo", "no read-only permissions block", "Add `permissions: contents: read` at the top of the workflow."),
+      : missing("ci-permissions", "CI can only read the repo", "a workflow has no read-only permissions block", "Add `permissions: contents: read` at the top of every workflow that only checks code."),
   );
 
   // 9. Pull request template
@@ -165,7 +186,14 @@ export function checkRepo(root) {
   // 10. TypeScript strict
   const tsconfigs = files.filter((f) => /(^|[\\/])tsconfig[^\\/]*\.json$/.test(f)).map((f) => read(root, f) ?? "");
   if (tsconfigs.length === 0) {
-    results.push(warning("ts-strict", "Strict TypeScript", "no tsconfig.json", "Use TypeScript with templates/tsconfig.strict.json (or templates/expo/tsconfig.json)."));
+    results.push(
+      warning(
+        "ts-strict",
+        "Strict TypeScript",
+        "no tsconfig.json: a JavaScript-only repo",
+        'Fine for a small script. For an app, type-check the JavaScript ("checkJs": true) or move to TypeScript with templates/tsconfig.strict.json.',
+      ),
+    );
   } else {
     const all = tsconfigs.join("\n");
     const strict = /"strict"\s*:\s*true/.test(all);
@@ -215,23 +243,49 @@ export function checkRepo(root) {
         ),
   );
 
-  // 13. Expo apps
-  if (deps.expo) {
-    const publicSecret = /EXPO_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD)[A-Z0-9_]*/g;
+  // 13. Tests left focused or skipped
+  const focused = /\b(it|test|describe)\.(only|skip)\s*\(/g;
+  const focusedFound = [];
+  for (const f of files.filter((f) => CODE_FILE.test(f) && /(\.(test|spec)\.|__tests__)/.test(f) && !/check-guardrails/.test(f))) {
+    const n = (read(root, f) ?? "").match(focused)?.length ?? 0;
+    if (n) focusedFound.push([f, n]);
+  }
+  const focusedTotal = focusedFound.reduce((sum, [, n]) => sum + n, 0);
+  results.push(
+    focusedTotal === 0
+      ? ok("focused-tests", "No tests skipped or run alone", "no .only / .skip")
+      : warning(
+          "focused-tests",
+          "No tests skipped or run alone",
+          `${focusedTotal} found: ${focusedFound
+            .slice(0, 5)
+            .map(([f, n]) => `${f} (${n})`)
+            .join(", ")}`,
+          "Remove .only (the other tests silently stop running) and fix or delete what .skip hides.",
+        ),
+  );
+
+  // 14. Variables that are built into the browser or app bundle must not be secrets
+  if (deps.expo || deps.vite || deps.next) {
+    const publicSecret = /\b(EXPO_PUBLIC|VITE|NEXT_PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD)[A-Z0-9_]*/g;
     const leaks = new Set();
     for (const f of files.filter((f) => /(^|[\\/])\.env|app\.(json|config\.(js|ts))$|eas\.json$/.test(f) || CODE_FILE.test(f))) {
       for (const m of (read(root, f) ?? "").match(publicSecret) ?? []) leaks.add(m);
     }
     results.push(
       leaks.size === 0
-        ? ok("expo-public-secrets", "No secrets in EXPO_PUBLIC_ variables", "none look secret")
+        ? ok("public-secrets", "No secrets in public variables", "no EXPO_PUBLIC_ / VITE_ / NEXT_PUBLIC_ name looks secret")
         : warning(
-            "expo-public-secrets",
-            "No secrets in EXPO_PUBLIC_ variables",
+            "public-secrets",
+            "No secrets in public variables",
             [...leaks].join(", "),
-            "EXPO_PUBLIC_ values are built into the app and anyone can read them. Move the secret to a server.",
+            "These values are built into the bundle and anyone can read them. Keep the secret on a server and have the app call the server.",
           ),
     );
+  }
+
+  // 15. Expo apps
+  if (deps.expo) {
     results.push(
       /expo-doctor/.test(ciText)
         ? ok("expo-doctor", "expo-doctor in CI", "found")
@@ -243,21 +297,30 @@ export function checkRepo(root) {
 }
 
 function main() {
-  const root = process.argv[2] ?? process.cwd();
+  const args = process.argv.slice(2);
+  const json = args.includes("--json");
+  const root = args.find((a) => !a.startsWith("--")) ?? process.cwd();
   if (!existsSync(root)) {
     process.stderr.write(`No such folder: ${root}\n`);
     process.exit(2);
   }
   const results = checkRepo(root);
+  const count = (s) => results.filter((r) => r.status === s).length;
+  if (json) {
+    process.stdout.write(`${JSON.stringify({ root, ok: count("ok"), missing: count("missing"), warnings: count("warning"), results }, null, 2)}\n`);
+    process.exit(count("missing") > 0 ? 1 : 0);
+  }
   const mark = { ok: "✓", missing: "✗", warning: "!" };
   process.stdout.write(`Guardrails in ${root}\n\n`);
   for (const r of results) {
     process.stdout.write(`${mark[r.status]} ${r.title}: ${r.detail}\n`);
     if (r.status !== "ok" && r.fix) process.stdout.write(`    fix: ${r.fix}\n`);
   }
-  const count = (s) => results.filter((r) => r.status === s).length;
   process.stdout.write(`\n${count("ok")} in place, ${count("missing")} missing, ${count("warning")} to look at\n`);
+  process.stdout.write("Not visible from files: is the default branch protected (pull request + passing checks required)?\n");
   process.exit(count("missing") > 0 ? 1 : 0);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();
+// Run only when started directly (also through a symlink), not when imported by the tests
+const startedAs = process.argv[1] && existsSync(process.argv[1]) ? pathToFileURL(realpathSync(process.argv[1])).href : "";
+if (import.meta.url === startedAs) main();
