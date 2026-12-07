@@ -16,6 +16,7 @@ if (!parsed.success) return c.json({ error: "invalid-body", issues: parsed.error
 - Put **limits** in the schema (lengths, array sizes, number ranges): a valid shape can still be a denial of service.
 - A broken config file must **fail loudly**, never fall back to "allow everything".
 - Environment variables: parse them once at start-up with a schema, and stop with a clear message if one is missing.
+- A language model's answer is outside input too: see `llm-in-the-app.md`.
 
 ## Secrets
 
