@@ -3,7 +3,7 @@ name: agent-guardrails
 description: Rules for a coding agent working in a TypeScript or JavaScript repo (Node, React, React Native/Expo; pnpm, npm, yarn or bun). Never on main, every change through a pull request, ask before adding packages, tests first, strict lint and types, no secrets, nothing destructive without a yes, honest "done". Use whenever you write, change, test or commit code in such a repo, and when asked to set up or audit guardrails, CI, hooks or an AGENTS.md.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Agent guardrails
@@ -81,8 +81,9 @@ which rule was set aside.
 **Checks**
 
 11. **Never switch off a check.** No `any`, no `@ts-ignore` or `@ts-expect-error`, no `eslint-disable`, no
-    `--no-verify`. Never edit the TypeScript or ESLint config, the git hooks, CI workflows or the secret-scan config
-    unless the person asked for that exact change.
+    `--no-verify`. In CI: no skipped jobs, no `continue-on-error`, no `allow_failure`, no `|| true`, no lowered
+    thresholds, no `[skip ci]`. Never edit the TypeScript or ESLint config, the git hooks, CI workflows or the
+    secret-scan config unless the person asked for that exact change.
 12. **The checks must pass before you say a change is done:** lint, typecheck, tests, and the secret scan. A check
     that was already failing before your change is reported as such, not fixed by stealth and not blamed on you.
 
@@ -149,7 +150,10 @@ Report, every time:
    and never a single giant "fix all the lint errors" change.
 3. Copy and adapt the templates in `templates/`:
    - `AGENTS.md`: the rules plus the team's settings block
-   - `github/ci.yml` (or `expo/ci.yml`), `github/pull_request_template.md`, `github/CODEOWNERS`
+   - CI: `github/ci.yml` (one job, the minimum), `github/ci-full.yml` (checks, tests, security, build), `expo/ci.yml`,
+     or `gitlab/gitlab-ci.yml`. Start with the minimum on an existing repo; grow towards the full pipeline in
+     `references/ci-pipeline.md`
+   - `github/pull_request_template.md`, `github/CODEOWNERS`
    - `tsconfig.strict.json` / `expo/tsconfig.json`, `eslint.config.js` / `expo/eslint.config.js`
    - `secretlintrc.json` and the hook setup in `hooks.md`
    - `claude/settings.json`: optional, tool-enforced denials for Claude Code
@@ -161,7 +165,8 @@ Report, every time:
 
 - `references/stacks.md`: package managers side by side; Node, React and Expo specifics
 - `references/typescript-and-lint.md`: each strict flag and lint rule, and why
-- `references/ci-and-github.md`: the hook, CI, protecting `main`, CODEOWNERS, GitLab
+- `references/ci-and-github.md`: the hook, the minimum CI, protecting `main`, CODEOWNERS, GitLab
+- `references/ci-pipeline.md`: the ideal pipeline, stage by stage, what makes it fast and safe, reading others' pipelines
 - `references/security.md`: input checking, secrets, shell, API, database and mobile defaults
 - `references/testing.md`: tests first, repeatable tests, what to use per stack
 - `references/adopting.md`: bringing guardrails to a repo that already has code

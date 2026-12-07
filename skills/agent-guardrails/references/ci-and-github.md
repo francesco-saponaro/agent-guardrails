@@ -46,6 +46,9 @@ What the template does, and why:
 For other package managers change two lines: the setup step and the install command (comments in the template).
 Expo apps use `templates/expo/ci.yml`, which adds `expo-doctor`.
 
+This one job is the minimum. The full pipeline (separate jobs for checks, tests and security running in parallel,
+then one build, then preview and deploy) is in `ci-pipeline.md`, with `templates/github/ci-full.yml`.
+
 Stricter, for teams that want it: pin each action to a full commit SHA instead of a tag (`actions/checkout@<sha>`),
 because a tag can be moved to different code; let Dependabot or Renovate propose the updates. And never use
 `pull_request_target` with a checkout of the pull request's code: it runs untrusted code with write access.
@@ -87,8 +90,9 @@ refuse a push that contains a recognised key.
 
 ## Not on GitHub?
 
-The three layers are the same everywhere; only the file names change. On GitLab: a `check` job in
-`.gitlab-ci.yml` running the same install, `secrets` and `check` commands on merge requests; Settings → Repository
+The three layers are the same everywhere; only the file names change. On GitLab: copy
+`templates/gitlab/gitlab-ci.yml` to `.gitlab-ci.yml` (checks, tests, an audit and GitLab's own SAST and secret
+detection, then a build, on merge requests and the default branch); Settings → Repository
 → Protected branches (no direct pushes to the default branch); Settings → Merge requests → "Pipelines must
 succeed"; and a `CODEOWNERS` file with "Code owner approval". Merge request templates live in
 `.gitlab/merge_request_templates/`.

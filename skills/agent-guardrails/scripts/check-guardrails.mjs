@@ -69,7 +69,9 @@ export function checkRepo(root) {
   const pkgText = read(root, "package.json") ?? "";
   const files = listFiles(root);
   const workflows = files.filter((f) => /^\.github[\\/]workflows[\\/].+\.ya?ml$/.test(f)).map((f) => read(root, f) ?? "");
-  const ciText = workflows.join("\n");
+  const gitlabCi = read(root, ".gitlab-ci.yml"); // GitLab: one pipeline file at the root
+  const ciText = [...workflows, gitlabCi ?? ""].join("\n");
+  const hasCi = workflows.length > 0 || gitlabCi !== undefined;
 
   // 1. Rules for agents
   const agentsFile =
@@ -157,23 +159,59 @@ export function checkRepo(root) {
       : missing("gitignore-env", ".env files ignored", ".env is not in .gitignore", "Add .env and .env.* (with !.env.example) to .gitignore."),
   );
 
-  // 8. CI
-  const prCi = workflows.some((w) => /pull_request/.test(w));
+  // 8. CI (GitHub Actions or GitLab CI)
+  const prCi = workflows.some((w) => /pull_request/.test(w)) || gitlabCi !== undefined;
+  const ciWhere = [workflows.length ? `${workflows.length} GitHub workflow file(s)` : "", gitlabCi !== undefined ? ".gitlab-ci.yml" : ""].filter(Boolean).join(" + ");
   results.push(
     prCi
-      ? ok("ci", "CI on pull requests", `${workflows.length} workflow file(s)`)
-      : missing("ci", "CI on pull requests", "no workflow runs on pull requests", "Copy templates/github/ci.yml (or templates/expo/ci.yml) to .github/workflows/ci.yml."),
+      ? ok("ci", "CI on pull requests", ciWhere)
+      : missing(
+          "ci",
+          "CI on pull requests",
+          "no CI runs on pull or merge requests",
+          "Copy templates/github/ci.yml (or ci-full.yml, or templates/expo/ci.yml) to .github/workflows/, or templates/gitlab/gitlab-ci.yml to .gitlab-ci.yml.",
+        ),
   );
   results.push(
     /npm ci|--frozen-lockfile|--immutable/.test(ciText)
       ? ok("ci-frozen-install", "CI installs exactly the lockfile", "frozen install found")
       : missing("ci-frozen-install", "CI installs exactly the lockfile", "no frozen install in CI", "Use pnpm install --frozen-lockfile, npm ci, or yarn install --immutable."),
   );
-  results.push(
-    workflows.length > 0 && workflows.every(readOnlyPermissions)
-      ? ok("ci-permissions", "CI can only read the repo", "contents: read")
-      : missing("ci-permissions", "CI can only read the repo", "a workflow has no read-only permissions block", "Add `permissions: contents: read` at the top of every workflow that only checks code."),
-  );
+  // A GitHub-only setting: on GitLab the job token's access is set in the project's settings instead
+  if (workflows.length > 0 || gitlabCi === undefined) {
+    results.push(
+      workflows.length > 0 && workflows.every(readOnlyPermissions)
+        ? ok("ci-permissions", "CI can only read the repo", "contents: read")
+        : missing("ci-permissions", "CI can only read the repo", "a workflow has no read-only permissions block", "Add `permissions: contents: read` at the top of every workflow that only checks code."),
+    );
+  }
+  if (hasCi) {
+    // Known vulnerabilities in dependencies, images or code: a stage of the ideal pipeline (references/ci-pipeline.md)
+    const securityScan =
+      /\b(?:npm|pnpm|yarn)(?: npm)? audit\b|dependency-review-action|semgrep|codeql|trivy|grype|osv-scanner|snyk|Jobs\/(?:SAST|Dependency-Scanning|Container-Scanning)|Security\/SAST/i.exec(ciText);
+    results.push(
+      securityScan
+        ? ok("ci-security", "CI scans for known vulnerabilities", securityScan[0])
+        : warning(
+            "ci-security",
+            "CI scans for known vulnerabilities",
+            "no dependency or code security scan in CI",
+            "Add a security job: `pnpm audit --audit-level=high` (or npm/yarn), GitHub's dependency-review action on pull requests, Semgrep for code, Trivy for container images. See templates/github/ci-full.yml.",
+          ),
+    );
+    // Settings that turn a red job green without anyone looking
+    const hidden = [...new Set((ciText.match(/continue-on-error:\s*true|allow_failure:\s*true|\|\|\s*(?:true|exit 0)\b/g) ?? []).map((m) => m.replace(/\s+/g, " ")))];
+    results.push(
+      hidden.length === 0
+        ? ok("ci-no-hidden-failures", "CI failures can't be hidden", "no continue-on-error / allow_failure / || true")
+        : warning(
+            "ci-no-hidden-failures",
+            "CI failures can't be hidden",
+            `found: ${hidden.join(", ")}`,
+            "A job that can fail without turning the pipeline red is a check nobody looks at. Fix the cause, or delete the job if it isn't needed.",
+          ),
+    );
+  }
 
   // 9. Pull request template
   const prTemplate = [".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md", "pull_request_template.md"].find((f) => read(root, f) !== undefined);

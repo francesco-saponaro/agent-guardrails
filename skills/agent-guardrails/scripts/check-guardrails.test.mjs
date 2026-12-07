@@ -140,3 +140,33 @@ test("a hand-rolled secret in a public Vite or Next variable is flagged like Exp
   assert.equal(r["public-secrets"].status, "warning");
   assert.match(r["public-secrets"].detail, /VITE_PRIVATE_TOKEN/);
 });
+
+test("GitLab CI counts as CI: merge request pipelines, frozen install, no GitHub permissions block needed", () => {
+  const root = repo({
+    ".gitlab-ci.yml": "workflow:\n  rules:\n    - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"\ncheck:\n  script:\n    - npm ci\n    - npm run check\n",
+  });
+  const r = byId(checkRepo(root));
+  assert.equal(r.ci.status, "ok");
+  assert.equal(r["ci-frozen-install"].status, "ok");
+  assert.equal(r["ci-permissions"], undefined); // a GitHub-only setting: not judged on GitLab
+});
+
+test("CI without a dependency or code security scan gets a warning; with one it passes", () => {
+  const base = "on: pull_request\npermissions:\n  contents: read\njobs:\n  check:\n    steps:\n      - run: npm ci\n";
+  assert.equal(byId(checkRepo(repo({ ".github/workflows/ci.yml": base })))["ci-security"].status, "warning");
+  assert.equal(byId(checkRepo(repo({ ".github/workflows/ci.yml": base + "      - run: npm audit --audit-level=high\n" })))["ci-security"].status, "ok");
+  assert.equal(byId(checkRepo(repo({ ".github/workflows/ci.yml": base + "      - uses: actions/dependency-review-action@v4\n" })))["ci-security"].status, "ok");
+  assert.equal(byId(checkRepo(repo({ ".gitlab-ci.yml": "include:\n  - template: Jobs/SAST.gitlab-ci.yml\ncheck:\n  script: [npm ci]\n" })))["ci-security"].status, "ok");
+});
+
+test("CI that hides failures is flagged: continue-on-error, allow_failure, || true", () => {
+  const gh = "on: pull_request\npermissions:\n  contents: read\njobs:\n  check:\n    continue-on-error: true\n    steps:\n      - run: npm ci\n      - run: npm test || true\n";
+  const r = byId(checkRepo(repo({ ".github/workflows/ci.yml": gh })));
+  assert.equal(r["ci-no-hidden-failures"].status, "warning");
+  assert.match(r["ci-no-hidden-failures"].detail, /continue-on-error/);
+  assert.match(r["ci-no-hidden-failures"].detail, /\|\| true/);
+  const gl = byId(checkRepo(repo({ ".gitlab-ci.yml": "test:\n  allow_failure: true\n  script: [npm ci]\n" })));
+  assert.equal(gl["ci-no-hidden-failures"].status, "warning");
+  const clean = byId(checkRepo(repo({ ".github/workflows/ci.yml": "on: pull_request\njobs:\n  a:\n    steps:\n      - run: npm ci\n" })));
+  assert.equal(clean["ci-no-hidden-failures"].status, "ok");
+});

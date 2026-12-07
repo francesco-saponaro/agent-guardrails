@@ -1,0 +1,100 @@
+# GitLab version of the pipeline (references/ci-pipeline.md). Copy to .gitlab-ci.yml at the repo root.
+# Then: Settings > Merge requests > "Pipelines must succeed", and protect the default branch.
+# Package-manager lines are for pnpm; comments say what to change for npm or Yarn.
+
+# Run on merge requests and on the default branch, not twice for the same push
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [check, test, security, build]
+
+default:
+  interruptible: true # a newer pipeline on the same branch cancels this one
+  timeout: 15 minutes
+
+# The Node setup our own jobs share. A hidden job (starts with a dot) used with `extends`, not `default:`, so it
+# doesn't leak into GitLab's scanner jobs, which bring their own images.
+.node:
+  image: node:24 # match .nvmrc
+  variables:
+    npm_config_store_dir: .pnpm-store # keep pnpm's store inside the project so the cache can save it
+  cache:
+    key:
+      files: [pnpm-lock.yaml] # package-lock.json / yarn.lock
+    paths: [.pnpm-store]
+  before_script:
+    - corepack enable # gives the pnpm version from "packageManager" (npm: delete)
+    - pnpm install --frozen-lockfile # npm ci / yarn install --immutable
+
+# 1. Fast checks
+checks:
+  extends: .node
+  stage: check
+  script:
+    - pnpm secrets
+    - pnpm lint
+    - pnpm typecheck
+
+# 2. Tests. `needs: []` starts it straight away, in parallel with the checks.
+test:
+  extends: .node
+  stage: test
+  needs: []
+  script:
+    - pnpm test
+  # A real database for integration tests (delete if not needed):
+  # services:
+  #   - postgres:17
+  # variables:
+  #   POSTGRES_PASSWORD: postgres
+  # Show results in the merge request (vitest: --reporter=junit --outputFile=junit.xml):
+  # artifacts:
+  #   when: always
+  #   reports:
+  #     junit: junit.xml
+
+# 3. Security
+audit:
+  extends: .node
+  stage: security
+  needs: []
+  script:
+    - pnpm audit --audit-level=high # npm audit / yarn npm audit
+
+# GitLab's own scanners. SAST and secret detection are in every tier; dependency and container scanning
+# need GitLab Ultimate. Check the template names against your GitLab version.
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+
+# 4. Build once, after everything above passed
+build:
+  extends: .node
+  stage: build
+  script:
+    - pnpm build
+  artifacts:
+    name: build-$CI_COMMIT_SHORT_SHA
+    paths: [dist/] # change to the project's build folder
+    expire_in: 7 days
+
+# Monorepo: one child pipeline per area, started only when that area changes.
+# webapp:
+#   stage: test
+#   trigger:
+#     include: apps/web/.gitlab-ci.yml
+#     strategy: depend # the parent pipeline fails if the child fails
+#   rules:
+#     - changes: [apps/web/**/*]
+
+# Deploy shape, after merge:
+# deploy-production:
+#   stage: .post
+#   environment: production
+#   rules:
+#     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#       when: manual # a person presses play for production
+#   script:
+#     - echo "deploy the build artefact, then run smoke tests"

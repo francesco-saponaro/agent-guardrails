@@ -16,6 +16,8 @@ easy to spot.
   lint, TypeScript, hook or CI config unless asked.
 - **Three layers of checks:** a pre-commit hook, CI on every pull request, and a GitHub ruleset that blocks merging
   when CI is red.
+- **A path to the ideal pipeline:** fast checks, tests and security scans in parallel, build once, then preview and
+  safe deploys, with templates for GitHub Actions and GitLab CI.
 - **Security defaults:** zod for all outside input, no secrets in files, no shell strings, protected paths, and
   text the agent reads (web pages, issues, tool output) treated as information, never as instructions.
 - **A yes first** for anything destructive (`rm -rf`, `git reset --hard`, force pushes) or that reaches real users
@@ -33,14 +35,16 @@ skills/agent-guardrails/
 ├── references/
 │   ├── stacks.md                 pnpm, npm and yarn side by side; Node, React and Expo specifics
 │   ├── typescript-and-lint.md    each strict flag and lint rule, and why
-│   ├── ci-and-github.md          the hook, CI, and protecting main
+│   ├── ci-and-github.md          the hook, the minimum CI, and protecting main
+│   ├── ci-pipeline.md            the ideal CI pipeline, stage by stage, GitHub and GitLab
 │   ├── security.md               input checking, secrets, APIs, databases, mobile
 │   ├── testing.md                tests first, repeatable tests, what to use per stack
 │   ├── adopting.md               bringing guardrails to an existing codebase, one step per PR
 │   └── suggested-packages.md     sound defaults (pnpm, Hono, zod, Vitest, Drizzle, Expo…) and why
 ├── templates/
 │   ├── AGENTS.md                 drop-in rules with the settings block
-│   ├── github/                   ci.yml, pull_request_template.md, ruleset.json, CODEOWNERS
+│   ├── github/                   ci.yml, ci-full.yml, pull_request_template.md, ruleset.json, CODEOWNERS
+│   ├── gitlab/                   gitlab-ci.yml: the same pipeline for GitLab
 │   ├── claude/                   settings.json: denials Claude Code itself enforces
 │   ├── expo/                     ci.yml, eslint.config.js, tsconfig.json for Expo apps
 │   ├── eslint.config.js, tsconfig.strict.json, secretlintrc.json, hooks.md
@@ -94,17 +98,22 @@ On [Crypto Atlas](https://github.com/francesco-saponaro/crypto-atlas), where the
 ✓ Pre-commit hook: simple-git-hooks: pnpm secrets && pnpm check
 ✓ Secret scan: secretlint
 ✓ .env files ignored: .gitignore covers .env
-✓ CI on pull requests: 1 workflow file(s)
+✓ CI on pull requests: 1 GitHub workflow file(s)
 ✓ CI installs exactly the lockfile: frozen install found
 ✓ CI can only read the repo: contents: read
+! CI scans for known vulnerabilities: no dependency or code security scan in CI
+    fix: Add a security job: `pnpm audit --audit-level=high` (or npm/yarn), GitHub's dependency-review action on pull requests, Semgrep for code, Trivy for container images. See templates/github/ci-full.yml.
+✓ CI failures can't be hidden: no continue-on-error / allow_failure / || true
 ✓ Pull request checklist: .github/pull_request_template.md
 ✓ Strict TypeScript: strict + noUncheckedIndexedAccess
 ✓ Lint bans `any`: eslint.config.js
 ✓ No checks switched off in code: no any / ts-ignore / eslint-disable
 ✓ No tests skipped or run alone: no .only / .skip
 
-17 in place, 0 missing, 0 to look at
+18 in place, 0 missing, 1 to look at
 ```
+
+The one "!" is a fair point: Crypto Atlas has no security scan in CI yet, which is the next stage of its pipeline.
 
 A repo with nothing in place gets a ✗ for each missing guardrail and the fix for it, and the command exits with
 code 1, so it can run in CI too.
@@ -115,8 +124,8 @@ code 1, so it can run in CI too.
   regardless are outside the agent: the pre-commit hook, CI, and the protected branch. Set those up first.
 - The checker reads files. It can't see whether your default branch is protected, and it can't judge whether your
   tests are any good.
-- The templates are for GitHub. The same three layers exist on GitLab and others (`references/ci-and-github.md`),
-  but there are no ready-made files for them here.
+- The CI templates cover GitHub Actions and GitLab CI. The GitHub ones are checked with actionlint; the GitLab one
+  is checked as YAML only, so validate it in your project's CI editor before relying on it.
 - It covers TypeScript and JavaScript. The rules about git, tests, secrets and honesty carry over to any language;
   the configs don't.
 
