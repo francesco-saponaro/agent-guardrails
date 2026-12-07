@@ -20,6 +20,9 @@ easy to spot.
   safe deploys, with templates for GitHub Actions and GitLab CI.
 - **Security defaults:** zod for all outside input, no secrets in files, no shell strings, protected paths, and
   text the agent reads (web pages, issues, tool output) treated as information, never as instructions.
+- **Model-proof by design.** The hook, CI and the protected branch check the change, not who wrote it, so the
+  rules hold when you change agent or model. For apps that call a model themselves: pinned version, output
+  checked in code, timeouts and bounded retries.
 - **A yes first** for anything destructive (`rm -rf`, `git reset --hard`, force pushes) or that reaches real users
   (deploys, `eas update`, store builds).
 - **An honest "done":** the real output of the checks, every file changed and why, and what wasn't done.
@@ -38,6 +41,7 @@ skills/agent-guardrails/
 │   ├── ci-and-github.md          the hook, the minimum CI, and protecting main
 │   ├── ci-pipeline.md            the ideal CI pipeline, stage by stage, GitHub and GitLab
 │   ├── security.md               input checking, secrets, APIs, databases, mobile
+│   ├── llm-in-the-app.md         code that calls a model: pinned version, checked output, retries, evals
 │   ├── testing.md                tests first, repeatable tests, what to use per stack
 │   ├── adopting.md               bringing guardrails to an existing codebase, one step per PR
 │   └── suggested-packages.md     sound defaults (pnpm, Hono, zod, Vitest, Drizzle, Expo…) and why
@@ -124,6 +128,8 @@ code 1, so it can run in CI too.
   regardless are outside the agent: the pre-commit hook, CI, and the protected branch. Set those up first.
 - The checker reads files. It can't see whether your default branch is protected, and it can't judge whether your
   tests are any good.
+- The model-name check only spots names ending in `-latest`, and only in repos that list a model SDK. Other
+  moving aliases, and whether your app's answers are any good, are for your own test cases to catch.
 - The CI templates cover GitHub Actions and GitLab CI. The GitHub ones are checked with actionlint; the GitLab one
   is checked as YAML only, so validate it in your project's CI editor before relying on it.
 - It covers TypeScript and JavaScript. The rules about git, tests, secrets and honesty carry over to any language;

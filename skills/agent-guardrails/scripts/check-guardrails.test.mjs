@@ -170,3 +170,30 @@ test("CI that hides failures is flagged: continue-on-error, allow_failure, || tr
   const clean = byId(checkRepo(repo({ ".github/workflows/ci.yml": "on: pull_request\njobs:\n  a:\n    steps:\n      - run: npm ci\n" })));
   assert.equal(clean["ci-no-hidden-failures"].status, "ok");
 });
+
+test("a floating model name (…-latest) in an app that calls a model gets a warning; a pinned one passes", () => {
+  const pkg = { dependencies: { "@anthropic-ai/sdk": "^1.0.0" } };
+  const floating = byId(checkRepo(repo({ "package.json": pkg, "src/ai.ts": 'export const MODEL = "claude-3-5-sonnet-latest";\n' })));
+  assert.equal(floating["llm-model-pinned"].status, "warning");
+  assert.match(floating["llm-model-pinned"].detail, /claude-3-5-sonnet-latest/);
+  assert.match(floating["llm-model-pinned"].detail, /ai\.ts/);
+  const pinned = byId(checkRepo(repo({ "package.json": pkg, "src/ai.ts": 'export const MODEL = "claude-3-5-sonnet-20241022";\n' })));
+  assert.equal(pinned["llm-model-pinned"].status, "ok");
+});
+
+test("the model check is found in a workspace package and for other providers", () => {
+  const root = repo({
+    "package.json": { private: true },
+    "apps/api/package.json": { dependencies: { openai: "^5.0.0" } },
+    "apps/api/src/chat.ts": "const model = 'chatgpt-4o-latest';\nconst other = `mistral-large-latest`;\n",
+  });
+  const r = byId(checkRepo(root));
+  assert.equal(r["llm-model-pinned"].status, "warning");
+  assert.match(r["llm-model-pinned"].detail, /chatgpt-4o-latest/);
+  assert.match(r["llm-model-pinned"].detail, /mistral-large-latest/);
+});
+
+test("a repo that calls no model is not judged on model names, and 'latest' elsewhere is not a model", () => {
+  const r = byId(checkRepo(repo({ "package.json": { dependencies: { hono: "^4.0.0" } }, "src/a.ts": 'const tag = "node:latest";\nconst v = "the-latest";\n' })));
+  assert.equal(r["llm-model-pinned"], undefined);
+});

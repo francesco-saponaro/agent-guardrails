@@ -322,7 +322,33 @@ export function checkRepo(root) {
     );
   }
 
-  // 15. Expo apps
+  // 15. Apps that call a language model: the model name must be an exact version, not a moving alias
+  const llmSdk = /"(@anthropic-ai\/sdk|openai|ai|@ai-sdk\/[\w-]+|@google\/(generative-ai|genai)|@mistralai\/mistralai|groq-sdk|cohere-ai|langchain|@langchain\/[\w-]+|ollama)"\s*:/;
+  const callsModel = files.filter((f) => /(^|[\\/])package\.json$/.test(f)).some((f) => llmSdk.test(read(root, f) ?? ""));
+  if (callsModel) {
+    // A quoted model name ending in "latest": it points at a different model the day the provider moves it
+    const floating = /["'`]((?:claude|gpt|chatgpt|o\d|gemini|mistral|codestral|pixtral|llama|command|deepseek|grok)[\w.-]*-latest)["'`]/g;
+    const names = new Set();
+    const where = new Set();
+    for (const f of files.filter((f) => CODE_FILE.test(f) && !/check-guardrails/.test(f))) {
+      for (const m of (read(root, f) ?? "").matchAll(floating)) {
+        names.add(m[1]);
+        where.add(f);
+      }
+    }
+    results.push(
+      names.size === 0
+        ? ok("llm-model-pinned", "Model version is pinned", 'no "…-latest" model name in the code')
+        : warning(
+            "llm-model-pinned",
+            "Model version is pinned",
+            `${[...names].join(", ")} in ${[...where].slice(0, 5).join(", ")}${where.size > 5 ? ", …" : ""}`,
+            "Name an exact model version, in one config value, and change it on purpose after running your test cases against the new one (references/llm-in-the-app.md).",
+          ),
+    );
+  }
+
+  // 16. Expo apps
   if (deps.expo) {
     results.push(
       /expo-doctor/.test(ciText)

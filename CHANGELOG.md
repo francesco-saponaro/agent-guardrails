@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- New `references/llm-in-the-app.md`: code that calls a language model. Pin the version, treat the answer as
+  outside input, timeouts and bounded retries, test cases before switching model, slow rollout.
+- New rule 19: the model suggests and the code decides; every call has a timeout and a retry limit; the model
+  name is an exact version in one config value. Rules 19 to 22 are now 20 to 23.
+- Rule 13 names a model's answer as outside input.
+- SKILL.md and README say plainly that the enforced layers don't depend on which model wrote the change.
+- Checker: in repos that list a model SDK, a warning for model names ending in `-latest`.
+
 ## 1.2.0
 
 - New `references/ci-pipeline.md`: the ideal CI pipeline in six stages (fast checks, tests, security, build once,
