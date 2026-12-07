@@ -1,0 +1,110 @@
+# The fuller pipeline (references/ci-pipeline.md): fast checks, tests and security in parallel, then one build.
+# Make checks, test, security and build required status checks on main.
+# Package-manager lines are for pnpm; comments say what to change for npm or Yarn.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read # every job can only read the code, unless a job asks for more below
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true # a new push cancels the outdated run
+
+jobs:
+  # 1. Fast checks: fail in seconds on the cheap mistakes
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # npm: delete. Yarn 2+: `- run: corepack enable`
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm # npm / yarn
+      - run: pnpm install --frozen-lockfile # npm ci / yarn install --immutable
+      - run: pnpm secrets
+      - run: pnpm lint
+      - run: pnpm typecheck
+
+  # 2. Tests, in parallel with the checks
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # A real database for integration tests. Delete this block if the tests don't need one.
+    # services:
+    #   postgres:
+    #     image: postgres:17
+    #     env:
+    #       POSTGRES_PASSWORD: postgres # a throwaway password for a throwaway CI database
+    #     ports: ["5432:5432"]
+    #     options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # Large suites: split with a matrix, e.g. `vitest run --shard=${{ matrix.shard }}/4`
+
+  # 3. Security, in parallel too
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Known vulnerabilities in the installed packages (npm audit / yarn npm audit)
+      - run: pnpm audit --audit-level=high
+      # On pull requests: refuse new dependencies with known vulnerabilities or unwanted licences
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+      # Optional, add when wanted (ask first: rule 6):
+      # - static analysis of the code: Semgrep (`semgrep scan --config auto --error`) or GitHub CodeQL
+      # - container images: Trivy (`aquasecurity/trivy-action`) on the image built below
+
+  # 4. Build once, only when everything above passed. Deploy this same artefact everywhere.
+  build:
+    needs: [checks, test, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ github.sha }} # tagged with the commit, so a deploy names exactly what was tested
+          path: dist/ # change to the project's build folder
+          retention-days: 7
+
+  # 5 and 6. Preview and deploy: add when the project has environments. Shape of a production deploy:
+  # deploy-production:
+  #   needs: [build]
+  #   if: github.ref == 'refs/heads/main'
+  #   environment: production # set "required reviewers" on this environment: a person approves each release
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/download-artifact@v4
+  #       with: { name: "build-${{ github.sha }}" }
+  #     - run: echo "deploy the downloaded artefact, then run smoke tests"

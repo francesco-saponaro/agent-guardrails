@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- New `references/ci-pipeline.md`: the ideal CI pipeline in six stages (fast checks, tests, security, build once,
+  preview, deploy), what makes it fast and safe, how to read someone else's pipeline, and GitLab vocabulary.
+- New `templates/github/ci-full.yml`: checks, tests and security in parallel, then one build of the tested commit.
+- New `templates/gitlab/gitlab-ci.yml`: the same pipeline for GitLab, with GitLab's SAST and secret detection.
+- Rule 11 now covers CI: no skipped jobs, `continue-on-error`, `allow_failure`, `|| true` or `[skip ci]`.
+- Checker: reads `.gitlab-ci.yml` too; new checks for a security scan in CI and for CI settings that hide failures.
+
 ## 1.1.0
 
 Rules
