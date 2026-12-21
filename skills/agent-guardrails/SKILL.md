@@ -1,6 +1,6 @@
 ---
 name: agent-guardrails
-description: Rules for a coding agent working in a TypeScript or JavaScript repo (Node, React, React Native/Expo; pnpm, npm, yarn or bun). Never on main, every change through a pull request, ask before adding packages, tests first, strict lint and types, no secrets, nothing destructive without a yes, honest "done". Use whenever you write, change, test or commit code in such a repo, and when asked to set up or audit guardrails, CI, hooks or an AGENTS.md.
+description: Rules for a coding agent working in a TypeScript or JavaScript repo (Node, React, React Native/Expo; pnpm, npm, yarn or bun). Never on main, every change through a pull request, ask before adding packages, tests first, strict lint and types, no secrets, nothing destructive without a yes, honest "done". Use whenever you write, change, test or commit code in such a repo, and when asked to set up or audit guardrails, CI, hooks or an AGENTS.md. Also holds reusable prompts for setting up a new TypeScript API, a GitLab pipeline and code that calls a model.
 license: MIT
 metadata:
   version: "1.3.0"
@@ -167,6 +167,21 @@ Report, every time:
 4. Protecting `main` changes repository settings: give the person `templates/github/ruleset.json` and the steps in
    `references/ci-and-github.md`, or apply it only after they say yes.
 5. Run the checker again and report the before and after.
+
+## 6. Reusable prompts
+
+`templates/prompts/` holds prompts the person reuses across projects. When asked to set up a new TypeScript API,
+a GitLab pipeline, or code that calls a model, follow the matching file instead of improvising, and say which one
+you used:
+
+- `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). It has two add-on lines, a database (PGlite
+  with Drizzle) and a React app; add them only when asked.
+- `gitlab-pipeline.md`: the GitLab CI pipeline, one layer per section, applied in order.
+- `ai-model-calls.md`: code that calls a model, one layer per section, applied in order.
+
+`WHY.md` gives one reason per line; use it when asked why something is set up that way. The rules above still
+apply: the packages named in a prompt count as approved, anything else needs a yes (rule 6), and "done" means the
+real output of the checks.
 
 ## References
 
