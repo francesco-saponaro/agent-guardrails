@@ -1,0 +1,30 @@
+# TypeScript API setup prompt
+
+Start in an empty folder: `mkdir <name> && cd <name> && git init`, open your coding agent there and send the prompt below.
+Replace `<agent-guardrails>` with the folder where you cloned this repo. Add the database line and the React line only when
+the project needs them. Why each line is there: [WHY.md](WHY.md).
+
+---
+
+Set up a TypeScript API in this folder with pnpm, Hono, zod and Vitest. Keep it minimal: only what this list asks for.
+
+- `package.json`: `"type": "module"`, and keep the `packageManager` field. Scripts: `dev` (tsx watch src/server.ts), `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), and `check` running lint, typecheck and test in that order.
+- TypeScript 6, not 7: typescript-eslint doesn't support 7 yet. tsconfig: NodeNext modules, strict, noUncheckedIndexedAccess, types ["node"], include src and evals. Relative imports end in .js.
+- ESLint flat config: typescript-eslint strict, `no-explicit-any` as an error, ignoring dist, coverage and web.
+- Vitest: v8 coverage with the text and cobertura reporters. Exclude dist, and exclude *.integration.test.ts unless DATABASE_URL is set.
+- src/app.ts exports the Hono app with GET /health; src/server.ts serves it on port 3000; one test calls it through app.request, without starting a server.
+- README with the headings Assumptions, Plan, Decisions, Limits, Next steps. Copy AGENTS.md from <agent-guardrails>/skills/agent-guardrails/templates/AGENTS.md and fill in its settings block: branches: human, attribution: none, pnpm, and .gitlab-ci.yml and ci/ as protected paths.
+
+If pnpm blocks esbuild's build script, approve it. Don't commit: run pnpm check and tell me the result.
+
+---
+
+## Add-on lines (paste into the list above when needed)
+
+Database:
+
+- PGlite with Drizzle: an assets table (name, algorithm, seen_at defaulting to now), a createDb(dataDir?) that runs in memory by default and creates the table, and one test that inserts a row and reads it back.
+
+Screen:
+
+- A Vite React app in web/ with its own package.json and TanStack Query. One page calls /api/health and shows loading, an error with a retry button, and the result. Proxy /api to localhost:3000 without the prefix.
