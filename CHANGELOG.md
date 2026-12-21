@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `templates/prompts/`: reusable prompts for setting up a TypeScript API (with database and React add-on
+  lines), building a GitLab pipeline layer by layer, and code that calls an AI model, plus `WHY.md` with one reason
+  per line.
+
 ## 1.3.0
 
 - New `references/llm-in-the-app.md`: code that calls a language model. Pin the version, treat the answer as
