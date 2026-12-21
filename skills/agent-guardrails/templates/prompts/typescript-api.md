@@ -1,8 +1,9 @@
 # TypeScript API setup prompt
 
-Start in an empty folder: `mkdir <name> && cd <name> && git init`, open your coding agent there and send the prompt below.
-Replace `<agent-guardrails>` with the folder where you cloned this repo. Add the database line and the React line only when
-the project needs them. Why each line is there: [WHY.md](WHY.md).
+Start in an empty folder: `mkdir <name> && cd <name> && git init` and open your coding agent there. With the skill installed,
+one line is enough: "Use the agent-guardrails skill to set up this folder as a new TypeScript API" (add "with the database
+add-on" or "with the React add-on" when needed). Without the skill, send the prompt below. Why each line is there:
+[WHY.md](WHY.md).
 
 ---
 
@@ -13,7 +14,7 @@ Set up a TypeScript API in this folder with pnpm, Hono, zod and Vitest. Keep it 
 - ESLint flat config: typescript-eslint strict, `no-explicit-any` as an error, ignoring dist, coverage and web.
 - Vitest: v8 coverage with the text and cobertura reporters. Exclude dist, and exclude *.integration.test.ts unless DATABASE_URL is set.
 - src/app.ts exports the Hono app with GET /health; src/server.ts serves it on port 3000; one test calls it through app.request, without starting a server.
-- README with the headings Assumptions, Plan, Decisions, Limits, Next steps. Copy AGENTS.md from <agent-guardrails>/skills/agent-guardrails/templates/AGENTS.md and fill in its settings block: branches: human, attribution: none, pnpm, and .gitlab-ci.yml and ci/ as protected paths.
+- README with the headings Assumptions, Plan, Decisions, Limits, Next steps. Copy the agent-guardrails template (templates/AGENTS.md) to AGENTS.md and fill in its settings block: branches: human, attribution: none, pnpm, and .gitlab-ci.yml and ci/ as protected paths.
 
 If pnpm blocks esbuild's build script, approve it. Don't commit: run pnpm check and tell me the result.
 

@@ -78,6 +78,9 @@ npx skills add francesco-saponaro/agent-guardrails
 
 Skill folders differ between tools and versions; if yours isn't listed, check its docs.
 
+**Then just ask.** In a new folder: "Use the agent-guardrails skill to set up this folder as a new TypeScript API, with
+the database add-on." The agent follows `templates/prompts/typescript-api.md` and applies the rules from the start.
+
 **No skill support? Use `AGENTS.md`.** Copy `templates/AGENTS.md` to the repo root and fill in the settings block.
 It carries the same rules in one file, and most coding agents read it.
 

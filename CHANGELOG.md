@@ -5,6 +5,8 @@
 - New `templates/prompts/`: reusable prompts for setting up a TypeScript API (with database and React add-on
   lines), building a GitLab pipeline layer by layer, and code that calls an AI model, plus `WHY.md` with one reason
   per line.
+- SKILL.md: new section 6, Reusable prompts. With the skill installed, "set up this folder as a new TypeScript API"
+  is enough: the agent follows `typescript-api.md`.
 
 ## 1.3.0
 
