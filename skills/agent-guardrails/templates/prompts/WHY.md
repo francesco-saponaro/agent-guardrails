@@ -29,6 +29,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | exclude dist | The build copies test files there; without it every test runs twice. |
 | integration tests need DATABASE_URL | They need a real Postgres; locally they're skipped, the CI job with a Postgres service runs them. |
 | app.ts / server.ts split | The app has the routes, the server opens the port. Tests import the app and call it with `app.request`: no port, fast, same in CI. |
+| @hono/node-server | Hono is built on web standards and doesn't open a port by itself; this adapter runs it on Node's HTTP server. |
 | GET /health | What Docker, load balancers and deploy jobs call to know the service is up; also the smallest proof the setup works. |
 | README headings | Whoever reads the repo sees the assumptions, decisions and limits up front. Limits is honest about what isn't done. |
 | AGENTS.md from the template | The agent's standing rules (branches, packages, tests, no secrets, scope), so each prompt only carries the task. The settings block sets this repo's choices. |
