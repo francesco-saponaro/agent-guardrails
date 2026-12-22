@@ -25,7 +25,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | no-explicit-any as error | `any` switches checking off. Outside data is `unknown` and goes through zod. Stated so it's never turned down to a warning. |
 | ignore dist, coverage, web | Build output and reports are generated; web/ has its own lint setup. |
 | v8 coverage | Uses the coverage built into Node: fast, no code rewriting. |
-| text + cobertura | Text: GitLab reads the % from the job log. Cobertura: XML that marks tested lines in the merge request diff. |
+| text + cobertura | Text: the coverage table in the job log, which CI copies into the run summary. Cobertura: the standard XML report that coverage tools and CI services read. |
 | exclude dist | The build copies test files there; without it every test runs twice. |
 | integration tests need DATABASE_URL | They need a real Postgres; locally they're skipped, the CI job with a Postgres service runs them. |
 | app.ts / server.ts split | The app has the routes, the server opens the port. Tests import the app and call it with `app.request`: no port, fast, same in CI. |
@@ -46,7 +46,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | TanStack Query | Server data with caching and retries; loading, error and retry states are visible, not forgotten. |
 | Proxy /api | No CORS in development, and the same paths as production behind one domain. |
 
-## GitLab pipeline ([gitlab-pipeline.md](gitlab-pipeline.md))
+## GitHub Actions pipeline ([github-pipeline.md](github-pipeline.md))
 
 One line per layer, added with its prompt.
 
