@@ -24,7 +24,7 @@ If pnpm blocks esbuild's build script, approve it. Don't commit: run pnpm check 
 
 Database:
 
-- PGlite with Drizzle: an assets table (name, algorithm, seen_at defaulting to now), a createDb(dataDir?) that runs in memory by default and creates the table, and one test that inserts a row and reads it back.
+- PGlite with Drizzle: an assets table (name, version, seen_at defaulting to now), a createDb(dataDir?) that runs in memory by default and creates the table, and one test that inserts a row and reads it back.
 
 Screen:
 
