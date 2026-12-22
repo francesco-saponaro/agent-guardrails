@@ -13,7 +13,7 @@ Set up a TypeScript API in this folder with pnpm, Hono, zod and Vitest. Keep it 
 - TypeScript 6, not 7: typescript-eslint doesn't support 7 yet. tsconfig: NodeNext modules, strict, noUncheckedIndexedAccess, types ["node"], include src and evals. Relative imports end in .js.
 - ESLint flat config: typescript-eslint strict, `no-explicit-any` as an error, ignoring dist, coverage and web.
 - Vitest: v8 coverage with the text and cobertura reporters. Exclude dist, and exclude *.integration.test.ts unless DATABASE_URL is set.
-- src/app.ts exports the Hono app with GET /health; src/server.ts serves it on port 3000; one test calls it through app.request, without starting a server.
+- src/app.ts exports the Hono app with GET /health; src/server.ts serves it on port 3000 with @hono/node-server; one test calls it through app.request, without starting a server.
 - README with the headings Assumptions, Plan, Decisions, Limits, Next steps. Copy the agent-guardrails template (templates/AGENTS.md) to AGENTS.md and fill in its settings block: branches: human, attribution: none, pnpm, and .gitlab-ci.yml and ci/ as protected paths.
 
 If pnpm blocks esbuild's build script, approve it. Don't commit: run pnpm check and tell me the result.
