@@ -171,12 +171,12 @@ Report, every time:
 ## 6. Reusable prompts
 
 `templates/prompts/` holds prompts the person reuses across projects. When asked to set up a new TypeScript API,
-a GitLab pipeline, or code that calls a model, follow the matching file instead of improvising, and say which one
+a GitHub Actions pipeline, or code that calls a model, follow the matching file instead of improvising, and say which one
 you used:
 
 - `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). It has two add-on lines, a database (PGlite
   with Drizzle) and a React app; add them only when asked.
-- `gitlab-pipeline.md`: the GitLab CI pipeline, one layer per section, applied in order.
+- `github-pipeline.md`: the GitHub Actions pipeline, one layer per section, applied in order.
 - `ai-model-calls.md`: code that calls a model, one layer per section, applied in order.
 
 `WHY.md` gives one reason per line; use it when asked why something is set up that way. The rules above still

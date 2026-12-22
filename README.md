@@ -50,7 +50,7 @@ skills/agent-guardrails/
 │   ├── github/                   ci.yml, ci-full.yml, pull_request_template.md, ruleset.json, CODEOWNERS
 │   ├── gitlab/                   gitlab-ci.yml: the same pipeline for GitLab
 │   ├── claude/                   settings.json: denials Claude Code itself enforces
-│   ├── prompts/                  reusable prompts: TypeScript API setup, GitLab pipeline, AI model calls, and WHY.md
+│   ├── prompts/                  reusable prompts: TypeScript API setup, GitHub Actions pipeline, AI model calls, and WHY.md
 │   ├── expo/                     ci.yml, eslint.config.js, tsconfig.json for Expo apps
 │   ├── eslint.config.js, tsconfig.strict.json, secretlintrc.json, hooks.md
 └── scripts/
