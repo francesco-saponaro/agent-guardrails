@@ -1,6 +1,6 @@
 ---
 name: agent-guardrails
-description: Rules for a coding agent working in a TypeScript or JavaScript repo (Node, React, React Native/Expo; pnpm, npm, yarn or bun). Never on main, every change through a pull request, ask before adding packages, tests first, strict lint and types, no secrets, nothing destructive without a yes, honest "done". Use whenever you write, change, test or commit code in such a repo, and when asked to set up or audit guardrails, CI, hooks or an AGENTS.md. Also holds reusable prompts for setting up a new TypeScript API, a GitLab pipeline and code that calls a model.
+description: Rules for a coding agent working in a TypeScript or JavaScript repo (Node, React, React Native/Expo; pnpm, npm, yarn or bun). Never on main, every change through a pull request, ask before adding packages, tests first, strict lint and types, no secrets, nothing destructive without a yes, honest "done". Use whenever you write, change, test or commit code in such a repo, and when asked to set up or audit guardrails, CI, hooks or an AGENTS.md. Also holds reusable prompts for setting up a new TypeScript API, a GitHub Actions pipeline and code that calls a model.
 license: MIT
 metadata:
   version: "1.3.0"
@@ -176,7 +176,7 @@ you used:
 
 - `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). It has two add-on lines, a database (PGlite
   with Drizzle) and a React app; add them only when asked.
-- `github-pipeline.md`: the GitHub Actions pipeline, one layer per section, applied in order.
+- `github-pipeline.md`: the GitHub Actions pipeline, one layer per section. When asked for "layer N" or "layers 1 to N", apply only those, in order, and stop after each layer so the person can read the diff.
 - `ai-model-calls.md`: code that calls a model, one layer per section, applied in order.
 
 `WHY.md` gives one reason per line; use it when asked why something is set up that way. The rules above still
