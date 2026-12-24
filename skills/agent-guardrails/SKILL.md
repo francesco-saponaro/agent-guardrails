@@ -177,7 +177,7 @@ you used:
 - `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). It has two add-on lines, a database (PGlite
   with Drizzle) and a React app; add them only when asked.
 - `github-pipeline.md`: the GitHub Actions pipeline, one layer per section. When asked for "layer N" or "layers 1 to N", apply only those, in order, and stop after each layer so the person can read the diff.
-- `ai-model-calls.md`: code that calls a model, one layer per section, applied in order.
+- `ai-model-calls.md`: code that calls a model, in one prompt: pinned model, checked answer, retries, eval set. When done, stop so the person can read the diff.
 
 `WHY.md` gives one reason per line; use it when asked why something is set up that way. The rules above still
 apply: the packages named in a prompt count as approved, anything else needs a yes (rule 6), and "done" means the
