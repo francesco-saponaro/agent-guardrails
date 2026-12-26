@@ -41,6 +41,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | Line | Why |
 | --- | --- |
 | PGlite with Drizzle | Real Postgres running inside Node: no Docker, same SQL as production, a fresh database per test. Drizzle keeps queries typed. |
+| Tables only in Drizzle, SQL from drizzle-kit | Written twice (Drizzle code and hand-written SQL), the two drift apart. drizzle-kit generates the SQL from the Drizzle code as numbered migration files in the repo, and the database is built only from those files, so there is one source of truth and every schema change is reviewed in the PR. |
 | createDb(dataDir?) | In memory by default for tests; pass a folder when the data should survive a restart. |
 | React app in web/, own package.json | The front end stays separate, with its own dependencies and lint. |
 | TanStack Query | Server data with caching and retries; loading, error and retry states are visible, not forgotten. |
