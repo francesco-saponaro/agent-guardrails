@@ -31,7 +31,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | app.ts / server.ts split | The app has the routes, the server opens the port. Tests import the app and call it with `app.request`: no port, fast, same in CI. |
 | @hono/node-server | Hono is built on web standards and doesn't open a port by itself; this adapter runs it on Node's HTTP server. |
 | GET /health | What Docker, load balancers and deploy jobs call to know the service is up; also the smallest proof the setup works. |
-| README headings | Whoever reads the repo sees the assumptions, decisions and limits up front. Limits is honest about what isn't done. |
+| README headings | Whoever reads the repo sees the assumptions, decisions and limits up front. Limits is honest about what isn't done. The template's comments keep the clarifying questions and the six planning questions in the file, out of sight on GitHub, so they are never forgotten. |
 | AGENTS.md from the template | The agent's standing rules (branches, packages, tests, no secrets, scope), so each prompt only carries the task. The settings block sets this repo's choices. |
 | approve esbuild | pnpm doesn't run install scripts by default (supply-chain attacks); I approve only the ones I need. |
 | don't commit, run pnpm check | I commit in my name after reading the diff; the AI shows real output, not "done". |
