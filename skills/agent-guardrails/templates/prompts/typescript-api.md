@@ -5,14 +5,26 @@ one line is enough: "Use the agent-guardrails skill to set up this folder as a n
 add-on" or "with the React add-on" when needed). Without the skill, send the prompt below. Why each line is there:
 [WHY.md](WHY.md).
 
+## Before building: one round of questions
+
+When asked through the skill, first ask these together, in one message, each with its default, then wait once:
+
+1. Database add-on (PGlite + Drizzle, with migrations)? Default: no
+2. React app in web/? Default: no
+3. Hono, zod and Vitest? Default: yes
+4. pnpm? Default: yes
+5. Anything to add or leave out? Default: nothing
+
+If the request already answers a question ("with the database add-on"), don't ask it. If the person says "go", "defaults" or presses Enter, build with the defaults. Never ask one question at a time, and never ask again after this round.
+
 ---
 
 Set up a TypeScript API in this folder with pnpm, Hono, zod and Vitest. Keep it minimal: only what this list asks for.
 
-- `package.json`: `"type": "module"`, and keep the `packageManager` field. Scripts: `dev` (tsx watch src/server.ts), `test` (vitest run), `lint`, `typecheck` (tsc --noEmit), and `check` running lint, typecheck and test in that order.
+- `package.json`: `"type": "module"`, and keep the `packageManager` field. Scripts: `dev` (tsx watch src/server.ts), `test` (vitest run --coverage), `lint`, `typecheck` (tsc --noEmit), and `check` running lint, typecheck and test in that order.
 - TypeScript 6, not 7: typescript-eslint doesn't support 7 yet. tsconfig: NodeNext modules, strict, noUncheckedIndexedAccess, types ["node"], include src and evals. Relative imports end in .js.
 - ESLint flat config: typescript-eslint strict, `no-explicit-any` as an error, ignoring dist, coverage and web.
-- Vitest: v8 coverage with the text and cobertura reporters. Exclude dist, and exclude *.integration.test.ts unless DATABASE_URL is set.
+- Vitest: v8 coverage with the text and cobertura reporters, counting every file in src (coverage include src/**/*.ts) so an untested file shows at 0% instead of being left out; add coverage/ to .gitignore. Exclude dist, and exclude *.integration.test.ts unless DATABASE_URL is set.
 - src/app.ts exports the Hono app with GET /health; src/server.ts serves it on port 3000 with @hono/node-server; one test calls it through app.request, without starting a server.
 - README from the agent-guardrails template (templates/README.md): the headings Assumptions, Plan, Decisions, Limits, Next steps, keeping its two comments with the questions. Copy the agent-guardrails template (templates/AGENTS.md) to AGENTS.md and fill in its settings block: branches: human, attribution: none, pnpm, and .github/ as a protected path.
 

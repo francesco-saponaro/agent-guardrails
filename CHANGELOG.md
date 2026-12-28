@@ -2,11 +2,19 @@
 
 ## Unreleased
 
-- New `templates/prompts/`: reusable prompts for setting up a TypeScript API (with database and React add-on
-  lines), building a GitHub Actions pipeline layer by layer, and code that calls an AI model, plus `WHY.md` with one reason
-  per line.
-- SKILL.md: new section 6, Reusable prompts. With the skill installed, "set up this folder as a new TypeScript API"
-  is enough: the agent follows `typescript-api.md`.
+- New `templates/prompts/`: reusable prompts for a new TypeScript API, a GitHub Actions pipeline built layer by
+  layer, code that calls an AI model, and presentation notes, plus `WHY.md` with one reason per line.
+- The prompts look at the project first and ask one round of questions with defaults before building: setup
+  choices for a new API, each group of pipeline layers, and the AI model setup.
+- Pipeline: the package manager comes from the lockfile; with no database the integration tests are skipped; with
+  no `web/` the pipeline is API only; a failing image scan is fixed in the image, never by weakening the scan.
+- AI model setup: in an existing project it finds the AI packages, calls and model names already used, wraps the
+  working call, and scores today's model first. Folder layout `src/assistant/` and `evals/` for a new project.
+- TypeScript API: `test` runs with coverage and counts every file in `src`; the database add-on writes the tables
+  once in Drizzle and generates migrations with drizzle-kit; the README comes from `templates/README.md`, with the
+  clarifying and planning questions as comments.
+- SKILL.md: section 6, Reusable prompts; before saying a slice is ready, report the branch, uncommitted files and
+  empty README sections.
 
 ## 1.3.0
 

@@ -145,6 +145,8 @@ Report, every time:
 - **What you did not do or are unsure about:** skipped cases, assumptions, anything you could not run (for example
   "not tested on Windows" or "needs a real device"), and any rule a person told you to set aside.
 
+Before saying a slice is ready to push, also check and report: the current branch (stop if it is main), any uncommitted or untracked files, and whether the README's Decisions and Limits sections are still empty.
+
 "Done" means done and checked. "Probably works" is not done.
 
 ## 5. Setting up a repo
@@ -174,10 +176,11 @@ Report, every time:
 a GitHub Actions pipeline, or code that calls a model, follow the matching file instead of improvising, and say which one
 you used:
 
-- `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). It has two add-on lines, a database (PGlite
+- `typescript-api.md`: a new TypeScript API (pnpm, Hono, zod, Vitest). Ask its one round of setup questions first. It has two add-on lines, a database (PGlite
   with Drizzle) and a React app; add them only when asked.
-- `github-pipeline.md`: the GitHub Actions pipeline, one layer per section. When asked for "layer N" or "layers 1 to N", apply only those, in order, and stop after each layer so the person can read the diff.
-- `ai-model-calls.md`: code that calls a model, in one prompt: pinned model, checked answer, retries, eval set, always in src/assistant/ and evals/. When done, stop so the person can read the diff.
+- `github-pipeline.md`: the GitHub Actions pipeline, one layer per section. Before each group of layers, ask that group's one round of questions. When asked for "layer N" or "layers 1 to N", apply only those, in order, and stop after each layer so the person can read the diff.
+- `ai-model-calls.md`: code that calls a model. Look inside the project first (AI packages, model calls, model names, existing evals) and ask its one round of questions; then, in one prompt: pinned model, checked answer, retries, eval set, in src/assistant/ and evals/ for a new project or the existing layout otherwise. When done, stop so the person can read the diff.
+- `presentation-notes.md`: when asked to prepare presentation notes, write them in the chat from the README, git log and tests; change no code.
 
 `WHY.md` gives one reason per line; use it when asked why something is set up that way. The rules above still
 apply: the packages named in a prompt count as approved, anything else needs a yes (rule 6), and "done" means the

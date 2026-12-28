@@ -25,6 +25,7 @@ able to explain every line. Longer explanations: [../../references/](../../refer
 | no-explicit-any as error | `any` switches checking off. Outside data is `unknown` and goes through zod. Stated so it's never turned down to a warning. |
 | ignore dist, coverage, web | Build output and reports are generated; web/ has its own lint setup. |
 | v8 coverage | Uses the coverage built into Node: fast, no code rewriting. |
+| test runs with --coverage, include src | Every test run shows which lines no test reached, on my machine and in CI. Counting all of src means an untested file shows at 0% instead of quietly missing from the report. |
 | text + cobertura | Text: the coverage table in the job log, which CI copies into the run summary. Cobertura: the standard XML report that coverage tools and CI services read. |
 | exclude dist | The build copies test files there; without it every test runs twice. |
 | integration tests need DATABASE_URL | They need a real Postgres; locally they're skipped, the CI job with a Postgres service runs them. |

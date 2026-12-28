@@ -4,6 +4,37 @@ One section per layer. With the skill installed, one line is enough: "Use the ag
 
 After layer 1 has run once, protect main: Settings > Rules > Rulesets, a branch ruleset on the default branch, Active, pull request required, ci-ok as the required check, force pushes blocked.
 
+## Before each group: one round of questions
+
+When asked through the skill, split the requested layers into the groups below. Before starting a group, ask its questions together, in one message, each with its default, then wait once. Look at the repo first and don't ask what it already answers (say what you found instead, for example "no web/ folder, so API only"). If the person says "go", "defaults" or presses Enter, use the defaults. Never ask one question at a time, and skip groups that weren't requested.
+
+**Layers 1 and 2, checks, tests and coverage**
+1. Package manager? Default: the one the lockfile shows (pnpm-lock.yaml: pnpm; package-lock.json: npm; yarn.lock: Yarn; bun.lock: Bun). The layers below are written for pnpm: with another manager, swap every pnpm command for its equivalent (npm ci and npm run <script>, yarn install --frozen-lockfile or --immutable, bun install --frozen-lockfile), set up that manager in the setup action instead of pnpm/action-setup, and cache with its lockfile. Never add a second lockfile.
+2. Node version for CI? Default: the same as package.json engines or the local one (24)
+3. Keep the repo check (lockfile committed, no .env, README has Limits)? Default: yes
+4. Coverage table in the run summary, and the reports saved on the run? Default: yes
+
+**Layer 3, database and secrets**
+1. Does the project use a database? Default: what the repo shows (a schema or a DB package means yes)
+2. Integration tests against a real Postgres in CI? Default: yes only if it uses a database; with no database, skip them and note it in Limits
+3. Add the throwaway secret-demo job in the staging environment? Default: yes. Remind me to create the staging environment and its DEMO_TOKEN secret
+
+**Layer 4, areas**
+1. Which areas exist? Default: what the repo shows (src/ is the API, web/ is the web app)
+2. With no web/ folder: API only, no web.yml? Default: yes
+
+**Layer 5, security**
+1. Secret scan, CodeQL, pnpm audit at high, and a scan of the base image? Default: all four
+2. Base image to scan? Default: the one in the Dockerfile, or node:24-alpine
+3. Base-image scan report only, or fail on HIGH and CRITICAL? Default: report only for now
+
+**Layers 6 and 7, image and deploys**
+1. Registry for the image? Default: GitHub's (GHCR)
+2. Image scan: fail on fixable HIGH or CRITICAL? Default: yes. If it fails on the base image, upgrade its packages or remove tools the app doesn't use; never weaken the scan
+3. Deploy targets? Default: a preview per pull request, staging after a merge, production after a required reviewer approves
+4. A real hosting platform, or stand-in scripts that only print? Default: stand-in scripts
+5. Remind me to create the staging and production environments (production with required reviewers) before pushing? Default: yes
+
 ## Layer 1: fast checks, tests, the gate
 
 Add a GitHub Actions setup action in .github/actions/setup: pnpm from packageManager, Node 24 with the pnpm cache, and a frozen-lockfile install. Let me pass a folder, default the root. Use the current major versions of the actions.
